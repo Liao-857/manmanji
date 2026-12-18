@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#176348">
+<meta name="color-scheme" content="light">
+<meta name="description" content="慢慢记 v1.2——按天安排吃饭、按月安排其他消费、单独留住备用金的本地钱袋账本。">
+<title>慢慢记 · 个人账本</title>
+<style>
+/* ============================================================
+   慢慢记 v1.2 · 样式
+   三个钱袋：日常吃饭（按天）、月度自由消费（按月）、不动备用金。
+   设计方向：浅色、绿色、纸张感；手机优先，桌面双栏。
+   仅使用系统字体，不加载任何外部资源。
+   ============================================================ */
+:root{
+  color-scheme:light;
+  --bg:#f3f6f5;
+  --paper:#fff;
+  --ink:#19362e;
+  --muted:#586d65;
+  --green:#176348;
+  --green-strong:#125640;
+  --soft:#e8f2ec;
+  --line:#dce6e0;
+  --red:#ad3540;
+  --amber:#855309;
+  --radius:20px;
+  --ring:#a16c18;
+  --shadow-sm:0 1px 2px rgba(25,54,46,.04),0 10px 30px -24px rgba(25,54,46,.25);
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink);
+  background:var(--bg);
+  font-size:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.5}
+::selection{background:#cfe6d9;color:var(--ink)}
+button,input,select,textarea{font:inherit}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button{
+  cursor:pointer;touch-action:manipulation;min-height:46px;
+  border:1px solid var(--line);border-radius:12px;
+  background:white;color:var(--ink);padding:10px 15px;font-weight:600;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease;
+}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button:disabled:active{transform:none}
+button.primary{background:var(--green);color:#fff;border-color:var(--green)}
+button.danger{color:var(--red)}
+@media (hover:hover){
+  button:not(:disabled):hover{background:#edf3ef;border-color:#cfdcd5}
+  button.primary:not(:disabled):hover{background:var(--green-strong);border-color:var(--green-strong)}
+  button.danger:not(:disabled):hover{background:#fff4f3;border-color:#d7a5aa}
+  button.text-btn:not(:disabled):hover{background:var(--soft)}
+  nav button:not(:disabled):hover{background:#f2f7f4}
+  nav button[aria-current="page"]:not(:disabled):hover{background:var(--soft)}
+}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+main:focus,#page-title:focus{outline:none}
+input,select,textarea{
+  display:block;width:100%;min-width:0;min-height:48px;
+  border:1px solid #a5b8ae;border-radius:11px;background:white;color:var(--ink);padding:11px 12px;
+}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+input:hover,select:hover,textarea:hover{border-color:#7f978a}
+select{
+  appearance:none;padding-right:34px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2319362e' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;
+}
+label{display:block;font-size:.9rem;font-weight:600;margin-bottom:7px}
+p{line-height:1.7}
+h1,h2,h3{text-wrap:balance}
+small,.small{font-size:.875rem;line-height:1.6}
+.muted{color:var(--muted)}
+
+/* ---------- 整体布局 ---------- */
+.shell{max-width:1280px;margin:auto;display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
+.sidebar{
+  padding:36px 20px;border-right:1px solid var(--line);background:#fff;
+  position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.45rem;font-weight:750;letter-spacing:.05em}
+.brand-mark{
+  width:42px;height:42px;background:var(--green);border-radius:14px;color:white;
+  display:grid;place-items:center;box-shadow:0 4px 12px #17634826;
+}
+.brand svg{width:25px;height:25px}
+.tagline{margin:12px 0 30px;font-size:.875rem;color:var(--muted)}
+nav{display:grid;gap:10px}
+nav button{
+  border:0;background:transparent;text-align:left;display:flex;gap:12px;align-items:center;
+  color:var(--muted);padding:14px 16px;
+}
+nav button[aria-current="page"]{background:var(--soft);color:var(--green)}
+.icon{width:22px;height:22px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sidebar footer{margin-top:auto;font-size:.875rem;line-height:1.8;color:var(--muted)}
+main{padding:36px 40px 64px;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}
+.eyebrow{font-size:.875rem;color:var(--green);font-weight:650;letter-spacing:.1em}
+h1{font-size:1.8rem;letter-spacing:-.03em;margin:7px 0}
+h2{font-size:1.12rem;margin:0}
+h3{font-size:1rem;margin:0}
+.topbar p{margin:4px 0}
+.flex{display:flex;gap:12px;align-items:center}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.monthbar{margin-bottom:18px}
+.month{max-width:180px;font-variant-numeric:tabular-nums}
+.monthbar label{margin:0}
+
+/* ---------- 面板与首页 ---------- */
+.panel{
+  background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+  padding:24px;min-width:0;margin-bottom:22px;box-shadow:var(--shadow-sm);
+}
+.hero{
+  background:radial-gradient(120% 160% at 100% 0%,rgba(86,166,132,.5) 0%,rgba(86,166,132,0) 48%),linear-gradient(135deg,#176348 0%,#14573f 100%);
+  color:#fff;position:relative;overflow:hidden;border-color:transparent;
+}
+.hero .muted{color:#e0eee7}
+.hero .big{
+  font-size:clamp(2rem,6vw,3.1rem);font-weight:650;margin:14px 0;overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.2;
+}
+.hero .pill{background:#ffffff1a;color:white;border:1px solid #ffffff33}
+.hero .progress{background:#ffffff30}
+.hero .progress i{background:#b6dbbf}
+.pill{display:inline-block;font-size:.875rem;border-radius:8px;padding:4px 9px;background:var(--soft);color:var(--green)}
+.stats{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  margin-top:22px;padding-top:20px;border-top:1px solid #ffffff38;
+}
+.stats strong{display:block;font-size:1.2rem;margin-top:7px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.grid .panel{margin-bottom:0}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+.text-btn{border:0;background:transparent;color:var(--green);padding:8px;min-height:44px}
+.home-footnote{margin-top:18px}
+.progress{height:8px;background:#e9efeb;border-radius:10px;overflow:hidden}
+.progress i{display:block;height:100%;background:#558e70;border-radius:10px;transition:width .25s ease}
+.progress.over i{background:var(--red)}
+.category-row{margin-bottom:22px}
+.category-row:last-child{margin-bottom:0}
+.category-row .flex{margin-bottom:9px}
+
+/* ---------- v1.2 三个钱袋 ---------- */
+.bags-grid{margin-bottom:22px}
+.bag-card{display:flex;flex-direction:column}
+.bag-kicker{font-size:.9rem;font-weight:650;letter-spacing:.02em}
+.free-bag .bag-kicker{color:var(--green)}
+.bag-amount{
+  font-size:clamp(2rem,5.4vw,3.1rem);font-weight:650;margin:14px 0;overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.2;
+}
+.free-bag .bag-amount.negative{color:var(--red)}
+.hero .bag-note.warn{color:#fff0c8}
+.bag-sub{margin:0 0 8px}
+.bag-note{margin:12px 0 0}
+.card-link{margin-top:auto;align-self:flex-start;padding-left:0;padding-right:0}
+.hero .card-link{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.fund-list{display:grid;gap:14px;margin-top:14px}
+.fund-row .fund-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.fund-name{font-weight:650}
+.fund-left{font-weight:650;font-variant-numeric:tabular-nums}
+.fund-row .small{margin-top:4px}
+.reserve-bag{border-left:4px solid #9cc6b0}
+.reserve-bag .reserve-amount{font-size:1.9rem;font-weight:650;margin:8px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;overflow-wrap:anywhere}
+.reserve-actions{align-items:center;gap:4px;flex-wrap:wrap}
+.onboard h2{font-size:1.25rem;margin-bottom:8px}
+.onboard-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+.budget-summary.overview-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:12px}
+.overview-metrics .metric strong{font-size:1.15rem}
+.notice.success{background:#eaf5ee;color:#125640;border-color:#bfdccb}
+.food-bag .bag-note{margin-bottom:12px}
+.food-stats{margin-top:auto;padding-top:16px;border-top:1px solid #ffffff38;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.food-stats span{display:block}
+.food-stats strong{display:block;margin-top:4px;font-size:1.15rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+
+/* ---------- v1.2 本月方案 ---------- */
+.plan-basics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:14px}
+.alloc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.plan-basics .field,.alloc-grid .field{margin-bottom:0}
+.alloc-fieldset{border:0;padding:0;margin:0;min-width:0}
+.alloc-fieldset legend{font-weight:650;font-size:1rem;padding:0;margin-bottom:4px}
+.plan-preview{background:var(--soft);border:1px solid #cfe3d6;border-radius:12px;padding:12px 14px;font-size:.9rem;line-height:1.75;margin:2px 0 0}
+.plan-preview.muted{background:var(--bg);border-color:var(--line);color:var(--muted)}
+.plan-preview.negative{background:#fff4f3;border-color:#f0cdca;color:var(--red)}
+.plan-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.plan-facts .metric strong{font-size:1.15rem}
+.plan-facts .metric .small{display:block;margin-top:4px}
+.plan-details{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.plan-details summary{cursor:pointer;font-weight:650;color:var(--green);min-height:44px;display:flex;align-items:center;border-radius:8px}
+.plan-details summary::after{content:'＋';margin-left:auto;color:var(--muted);font-weight:400;font-size:1.1rem}
+.plan-details[open] summary::after{content:'－'}
+.plan-details[open] summary{margin-bottom:14px}
+.form-actions{margin-top:6px}
+.budget-tools{margin-bottom:22px}
+.plan-empty-note{margin-top:18px}
+
+/* ---------- 账单条目 ---------- */
+.amount{font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nowrap{white-space:nowrap}
+.expense{color:var(--ink)}
+.income,.refund{color:var(--green)}
+.transfer{color:var(--muted)}
+.negative{color:var(--red)}
+.entry{display:flex;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #edf1ee}
+.entry:last-child{border-bottom:0}
+.entry-mark{
+  width:42px;height:42px;flex-shrink:0;border-radius:13px;background:var(--soft);
+  display:grid;place-items:center;color:var(--green);font-weight:650;
+  box-shadow:inset 0 0 0 1px #17634810;
+}
+.entry-mark.kind-income{background:#e3f2ea;color:#12563f}
+.entry-mark.kind-refund{background:#fbf1dd;color:#75500b}
+.entry-mark.kind-transfer{background:#edf1f4;color:#4d5e69}
+.entry-info{flex:1;min-width:0}
+.entry-title{overflow-wrap:anywhere;font-weight:600}
+.entry-info small{display:block;color:var(--muted)}
+.entry-right{text-align:right;flex-shrink:0}
+.entry-right button{display:block;margin:4px 0 0 auto;padding:4px 8px;font-size:.875rem;min-height:44px}
+.empty{text-align:center;padding:36px 12px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:8px}
+.empty button{margin-top:16px}
+
+/* ---------- 筛选、提示与日期分组 ---------- */
+.filters{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px}
+.filter-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:4px}
+.filter-meta .help{margin:0;flex:1 1 220px}
+.notice{
+  background:#edf3f0;border:1px solid var(--line);border-radius:12px;
+  padding:12px 16px;font-size:.875rem;line-height:1.7;margin-bottom:22px;
+}
+.notice.error{background:#fff0ef;color:#96242e;border-color:#f0cdca}
+.date-head{
+  margin:24px 0 0;display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  color:var(--muted);font-size:.875rem;flex-wrap:wrap;
+}
+.date-head span:first-child{color:var(--ink);font-weight:650}
+
+/* ---------- 预算、设置与表格 ---------- */
+.budget-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.field{margin-bottom:18px}
+.help{font-size:.875rem;color:var(--muted);margin:7px 0 0}
+.settings-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+.add-button{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.budget-summary{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+.metric{background:var(--bg);padding:16px;border-radius:12px}
+.metric strong{display:block;margin-top:6px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.file-input{margin-top:18px}
+.divider{border:0;border-top:1px solid var(--line);margin:24px 0}
+.full{width:100%}
+.trend{height:100px;display:flex;align-items:flex-end;gap:7px;margin:20px 0 8px}
+.trend-col{
+  flex:1;min-width:0;height:100%;display:flex;align-items:center;
+  justify-content:flex-end;flex-direction:column;gap:6px;
+}
+.trend-col i{display:block;background:#5e9880;width:100%;max-width:32px;border-radius:5px 5px 2px 2px;min-height:2px}
+.trend-col span{font-size:.8rem;color:var(--muted)}
+
+/* ---------- 记账弹窗 ---------- */
+dialog{
+  border:0;border-radius:24px;padding:0;width:min(520px,calc(100% - 24px));
+  max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+  color:var(--ink);box-shadow:0 24px 90px #183a2b40;overflow:auto;overscroll-behavior:contain;background:white;scroll-padding-top:72px;
+}
+dialog[open]{animation:dialog-in .18s ease-out}
+@keyframes dialog-in{from{opacity:.4;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+dialog::backdrop{background:#17372d70}
+dialog .dialog-head{
+  position:sticky;top:0;z-index:2;background:var(--paper);
+  padding:22px 24px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;
+}
+dialog form,dialog .dialog-body{padding:8px 24px 24px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.money-input{font-size:2rem;font-weight:650;min-height:70px;letter-spacing:.01em}
+.dialog-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:22px}
+.dialog-actions button{flex:1}
+.error-text{color:var(--red);font-size:.9rem;line-height:1.6;margin:10px 0;min-height:1px}
+.toast{
+  position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#173b2e;color:white;
+  padding:13px 20px;border-radius:14px;z-index:10;max-width:min(420px,calc(100% - 32px));
+  box-shadow:0 8px 30px #183a2b30;pointer-events:none;font-weight:600;text-align:center;
+}
+.toast:empty{display:none}
+[hidden]{display:none !important}
+.skip{position:fixed;top:-100px;left:12px;z-index:20;background:white;padding:12px;border-radius:10px}
+.skip:focus{top:12px}
+.storage-label{font-size:.875rem;margin:14px 0;color:var(--muted)}
+.mobile-title{display:none}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1000px){
+  main{padding:28px 24px}
+  .shell{grid-template-columns:180px minmax(0,1fr)}
+  .sidebar{padding:28px 14px}
+  .grid{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr 1fr}
+  .filters .search-field{grid-column:1/-1}
+}
+@media (max-width:680px){
+  .shell{display:block}
+  .sidebar{position:static;height:auto;padding:0;background:transparent;border:0}
+  .sidebar .brand,.tagline,.sidebar footer{display:none}
+  nav{
+    position:fixed;bottom:0;left:0;right:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+    border-top:1px solid var(--line);background:#fff;padding:7px 8px calc(7px + env(safe-area-inset-bottom));
+    box-shadow:0 -8px 24px #19362e0a;
+  }
+  nav button{flex-direction:column;gap:4px;font-size:.8rem;min-height:57px;padding:7px 4px;border-radius:10px}
+  .icon{width:21px;height:21px}
+  main{padding:22px 16px calc(110px + env(safe-area-inset-bottom))}
+  .mobile-title{display:block;font-size:.875rem;color:var(--green);font-weight:700;margin-bottom:12px}
+  .topbar{align-items:flex-start;gap:10px;margin-bottom:22px}
+  .topbar .subtitle{display:none}
+  h1{font-size:1.5rem}
+  .topbar .add-button{padding:10px 14px}
+  .panel{padding:20px;border-radius:18px;margin-bottom:18px}
+  .hero .big{font-size:2.6rem}
+  .stats{gap:8px}
+  .stats strong{font-size:1rem}
+  .stats .small{font-size:.8rem}
+  .grid{gap:18px}
+  .section-head{margin-bottom:16px}
+  .filters{gap:10px}
+  .budget-fields{gap:12px}
+  .month{max-width:165px}
+  .entry{gap:10px}
+  .entry-mark{width:36px;height:38px;border-radius:11px}
+  .entry-title{font-size:.95rem}
+  .entry-right .amount{font-size:.95rem}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+  dialog{border-radius:20px}
+  dialog .dialog-head{padding:18px 18px 8px}
+  dialog form,dialog .dialog-body{padding:8px 18px 20px}
+  .form-row{gap:12px}
+  .dialog-actions{padding-bottom:env(safe-area-inset-bottom)}
+  .budget-summary{gap:10px}
+  .metric{padding:12px}
+  .bag-amount{font-size:2.6rem}
+  .plan-facts,.budget-summary.overview-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .plan-basics,.alloc-grid{gap:10px}
+  .reserve-bag .reserve-amount{font-size:1.7rem}
+  .entry-info small{font-size:.8rem}
+}
+@media (max-width:380px){
+  .form-row{grid-template-columns:1fr;gap:0}
+  dialog{width:calc(100% - 16px)}
+  dialog .dialog-head{padding-left:16px;padding-right:16px}
+  dialog form,dialog .dialog-body{padding-left:16px;padding-right:16px}
+}
+@media (max-width:360px){
+  .hero .big{font-size:2.25rem}
+  .bag-amount{font-size:2.25rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto !important;transition:none !important;animation:none !important}
+  button:active{transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v18h17M8 17v-5M13 17V6M18 17V9"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="white"/><circle cx="16" cy="12" r="2" fill="white"/><circle cx="10" cy="18" r="2" fill="white"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></span>慢慢记
+    </div>
+    <p class="tagline">记下每一笔，心里更有底。</p>
+    <nav aria-label="主要导航">
+      <button type="button" data-page="home" aria-controls="home" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-home"/></svg>首页</button>
+      <button type="button" data-page="ledger" aria-controls="ledger"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>账单</button>
+      <button type="button" data-page="budget" aria-controls="budget"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>预算与回顾</button>
+      <button type="button" data-page="settings" aria-controls="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>设置</button>
+    </nav>
+    <footer>一点点了解自己的消费。<br>本地账本 · 无需联网<br>请定期导出备份</footer>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div class="mobile-title">慢慢记 / 个人账本</div>
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">让每一笔，都有迹可循</div>
+        <h1 id="page-title" tabindex="-1">这个月，慢慢来</h1>
+        <p class="muted subtitle">从记下一笔开始，了解自己的生活。</p>
+      </div>
+      <button type="button" class="primary add-button" id="add" aria-haspopup="dialog" aria-controls="entry-dialog"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>记一笔</button>
+    </header>
+    <div id="storage-warning" class="notice error" role="alert" hidden></div>
+    <div id="migration-notice" class="notice success" role="status" hidden></div>
+    <noscript><div class="notice error">需要启用 JavaScript 才能使用记账功能。账本数据只保存在当前浏览器，不会上传。</div></noscript>
+    <div class="flex between wrap monthbar" id="monthbar">
+      <label class="muted" for="month">正在查看</label>
+      <input class="month" type="month" id="month" aria-label="查看月份" required min="1900-01" max="2100-12">
+    </div>
+    <section id="home" aria-label="首页"></section>
+    <section id="ledger" aria-label="账单明细" hidden>
+      <div class="panel">
+        <div class="filters">
+          <div class="search-field">
+            <label for="search">搜索账单</label>
+            <input id="search" type="search" placeholder="搜索备注、分类或支付方式" maxlength="120" autocomplete="off">
+          </div>
+          <div>
+            <label for="filter-type">记录类型</label>
+            <select id="filter-type">
+              <option value="">全部类型</option>
+              <option value="expense">支出</option>
+              <option value="income">收入</option>
+              <option value="refund">退款</option>
+              <option value="transfer">转账</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-cat">分类</label>
+            <select id="filter-cat"></select>
+          </div>
+        </div>
+        <div class="filter-meta">
+          <p class="help" id="filter-summary"></p>
+          <button type="button" id="clear-filters" class="text-btn" hidden>清除筛选</button>
+        </div>
+        <div id="ledger-list"></div>
+        <button type="button" id="more" class="full" hidden>再显示 40 笔</button>
+      </div>
+    </section>
+    <section id="budget" aria-label="预算与回顾" hidden></section>
+    <section id="settings" aria-label="设置与备份" hidden></section>
+    <p class="storage-label">记录仅保存在当前浏览器，未连接云端。不是微信零钱余额。</p>
+  </main>
+</div>
+
+<dialog id="entry-dialog" aria-labelledby="entry-title" aria-modal="true">
+  <div class="dialog-head">
+    <h2 id="entry-title">记一笔</h2>
+    <button type="button" id="close-entry" aria-label="关闭记账窗口">关闭</button>
+  </div>
+  <form id="entry-form" novalidate>
+    <div class="field">
+      <label for="entry-type">记录类型</label>
+      <select id="entry-type" name="type" aria-describedby="type-help">
+        <option value="expense">支出</option>
+        <option value="income">收入</option>
+        <option value="transfer">自己账户间转账</option>
+        <option value="refund" hidden>关联退款</option>
+      </select>
+      <p class="help" id="type-help">「日常吃饭」扣当天和本月吃饭钱袋；其他分类扣月度自由消费。给别人的消费转账请按实际用途记为支出。</p>
+    </div>
+    <div class="field">
+      <label for="amount">金额（元）</label>
+      <input class="money-input" id="amount" name="amount" inputmode="decimal" type="text" placeholder="0.00" autocomplete="off" maxlength="12" required autofocus aria-describedby="entry-error">
+    </div>
+    <div class="form-row">
+      <div class="field">
+        <label for="category">分类</label>
+        <select id="category" name="category"></select>
+      </div>
+      <div class="field">
+        <label for="date">日期</label>
+        <input id="date" name="date" type="date" min="1900-01-01" max="2100-12-31" required>
+      </div>
+    </div>
+    <div class="field">
+      <label for="payment">支付／收款方式</label>
+      <select id="payment" name="payment">
+        <option>微信</option>
+        <option>支付宝</option>
+        <option>银行卡</option>
+        <option>现金</option>
+        <option>其他</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="note">备注 <span class="muted">· 选填</span></label>
+      <input id="note" name="note" maxlength="120" placeholder="例如：午饭、买菜、周末聚餐" autocomplete="off">
+    </div>
+    <p id="entry-error" class="error-text" role="alert"></p>
+    <div class="dialog-actions">
+      <button type="button" id="delete-entry" class="danger" hidden>删除记录</button>
+      <button type="submit" class="primary" id="save-entry">保存记录</button>
+    </div>
+    <button type="button" id="refund-entry" class="full" style="margin-top:12px" hidden>为这笔消费记退款</button>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+'use strict';
+/* ============================================================
+   慢慢记 v1.2 · 三个钱袋（单文件本地版）
+
+   钱袋规则：
+   - 每月先定：生活费 allowance、每天吃饭计划 dailyFood、计划备用金 reserve。
+   - 当月天数 days = daysInMonth(月份)，所以 28/29/30/31 天会得到不同的吃饭预算。
+   - 吃饭预算 = dailyFood × 当月天数 + 从备用金主动转入的 foodTopUp。
+   - 月度自由消费可分配 = allowance − dailyFood × 天数 − reserve + reserveUsed − foodTopUp。
+   - 每天吃饭的“今天还能花”只由当天计划与当天吃饭净支出决定；之前省下的余量
+     只在本月吃饭钱袋里，不会自动增加明天的额度。
+   - 购物 / 零食 / 聚餐等（除「日常吃饭」外的所有分类）按月分配，可手动互调；
+     备用金只有用户主动提交并确认后才可转入其他钱袋。
+   - 收入和转账不计入任何钱袋支出；退款按到账日期冲减对应分类（跨月不追溯）。
+   数据与 v1.x 的关系：存储键升级为 manmanji.v2，version 2；v1.1 的账本记录与分类
+   可自动迁移（旧月度预算不沿用）。所有金额仍是整数“分”。
+   ============================================================ */
+
+const KEY='manmanji.v2';
+const LEGACY_KEY='manmanji.v1';
+const APP_VERSION='1.2';
+const FOOD_CATEGORY='日常吃饭';
+const CORE_CATEGORIES=['日常吃饭','购物','零食','聚餐'];
+const DEFAULT_CATEGORIES=['日常吃饭','购物','零食','聚餐','交通','居家','娱乐','医疗','学习','其他'];
+const MAX_CATEGORIES=50;
+const PAYMENTS=['微信','支付宝','银行卡','现金','其他'];
+const TYPES=Object.freeze({expense:'支出',income:'收入',transfer:'转账',refund:'退款'});
+const PAGE_TITLES=Object.freeze({
+  home:'这个月，慢慢来',
+  ledger:'每一笔，都记得',
+  budget:'让花费，心里有数',
+  settings:'照顾好你的账本'
+});
+const WEEKDAYS=['周日','周一','周二','周三','周四','周五','周六'];
+const HTML_ESCAPES={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+const EXPENSE_HELP='「日常吃饭」扣当天和本月吃饭钱袋；其他分类扣月度自由消费。给别人的消费转账请按实际用途记为支出。';
+
+const $=id=>document.getElementById(id);
+const escapeHTML=value=>String(value).replace(/[&<>"']/g,ch=>HTML_ESCAPES[ch]);
+
+/* ---------- 日期与金额工具 ---------- */
+function today(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function dateLabel(iso){
+  const [y,m,d]=iso.split('-').map(Number);
+  return `${iso} ${WEEKDAYS[new Date(y,m-1,d).getDay()]}`;
+}
+function validDate(s){
+  if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||s<'1900-01-01'||s>'2100-12-31')return false;
+  const d=new Date(s+'T12:00:00Z');
+  return !isNaN(d)&&d.toISOString().slice(0,10)===s;
+}
+function validMonth(s){
+  return typeof s==='string'&&/^(19\d{2}|20\d{2}|2100)-(0[1-9]|1[0-2])$/.test(s);
+}
+function daysInMonth(monthString){
+  const [y,mo]=monthString.split('-').map(Number);
+  return new Date(y,mo,0).getDate();
+}
+function shiftMonth(monthString,delta){
+  const [y,mo]=monthString.split('-').map(Number);
+  const d=new Date(y,mo-1+delta,1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+const numberFormatter=new Intl.NumberFormat('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});
+function money(c){return numberFormatter.format(c/100);}
+function yuan(c){return (c<0?'−':'')+'¥'+money(Math.abs(c));}
+const uid=()=>globalThis.crypto?.randomUUID?.()||'id-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+const cloneState=value=>typeof structuredClone==='function'?structuredClone(value):JSON.parse(JSON.stringify(value));
+const fresh=()=>({
+  version:2,
+  categories:[...DEFAULT_CATEGORIES],
+  defaultPayment:'微信',
+  entries:[],
+  plans:{}
+});
+
+function cents(input,zero=false){
+  const s=String(input).trim();
+  if(!/^\d{1,7}(\.\d{1,2})?$/.test(s))throw Error('请输入有效金额，最多两位小数，上限 9,999,999.99 元。');
+  const [a,b='']=s.split('.');
+  const n=Number(a)*100+Number(b.padEnd(2,'0'));
+  if(!zero&&n===0)throw Error('金额需要大于 0 元。');
+  return n;
+}
+
+function canonicalEntries(entries,byId){
+  return entries.map(e=>({
+    id:e.id,
+    type:e.type,
+    amount:e.amount,
+    date:e.date,
+    category:e.type==='refund'?byId.get(e.parentId).category:e.type==='expense'?e.category:e.type==='income'?'收入':'账户转账',
+    payment:e.payment,
+    note:e.note,
+    ...(e.type==='refund'?{parentId:e.parentId}:{})
+  }));
+}
+
+/* ---------- v1.1 旧备份校验（原样保留规则，用于迁移） ---------- */
+function validateV1(x){
+  if(!x||typeof x!=='object'||x.version!==1||!Array.isArray(x.entries)||x.entries.length>100000||!Array.isArray(x.categories)||!x.categories.length||x.categories.length>40)
+    throw Error('旧版备份格式或版本不支持。');
+  if(x.categories.some(c=>typeof c!=='string'||!c.trim()||c!==c.trim()||c.length>12)||new Set(x.categories).size!==x.categories.length)
+    throw Error('旧版分类无效或重复。');
+  if(!PAYMENTS.includes(x.defaultPayment)||!x.budgets||typeof x.budgets!=='object'||Array.isArray(x.budgets))
+    throw Error('旧版账本设置无效。');
+  const ids=new Set();
+  for(const e of x.entries){
+    if(!e||typeof e.id!=='string'||!e.id||e.id.length>100||ids.has(e.id)||!Object.hasOwn(TYPES,e.type)||!Number.isSafeInteger(e.amount)||e.amount<=0||e.amount>999999999||!validDate(e.date)||!PAYMENTS.includes(e.payment)||typeof e.note!=='string'||e.note.length>120||typeof e.category!=='string')
+      throw Error('旧版账单字段无效或记录 ID 重复。');
+    ids.add(e.id);
+    if(e.type==='expense'&&!x.categories.includes(e.category))throw Error('旧版消费分类不存在。');
+    if(e.type==='refund'){
+      if(typeof e.parentId!=='string')throw Error('旧版退款缺少关联消费。');
+    }else if(e.parentId)throw Error('普通记录不能关联退款。');
+  }
+  const byId=new Map(x.entries.map(e=>[e.id,e]));
+  const refunded=new Map();
+  for(const e of x.entries){
+    if(e.type!=='refund')continue;
+    const parent=byId.get(e.parentId);
+    if(!parent||parent.type!=='expense'||e.date<parent.date)throw Error('旧版退款必须关联有效消费，日期不能早于消费。');
+    const total=(refunded.get(parent.id)||0)+e.amount;
+    refunded.set(parent.id,total);
+    if(total>parent.amount)throw Error('旧版累计退款不能超过原消费金额。');
+  }
+  for(const [m,b] of Object.entries(x.budgets)){
+    if(!validMonth(m)||!b||!Number.isSafeInteger(b.total)||b.total<0||b.total>999999999||!b.categories||typeof b.categories!=='object'||Array.isArray(b.categories))
+      throw Error('旧版预算数据无效。');
+    let sum=0;
+    for(const [c,n] of Object.entries(b.categories)){
+      if(!x.categories.includes(c)||!Number.isSafeInteger(n)||n<0||n>999999999)throw Error('旧版分类预算无效。');
+      sum+=n;
+    }
+    if(sum>b.total)throw Error('旧版分类预算合计不能超过总预算。');
+  }
+  return {
+    version:1,
+    categories:[...x.categories],
+    defaultPayment:x.defaultPayment,
+    entries:canonicalEntries(x.entries,byId),
+    budgets:Object.fromEntries(Object.entries(x.budgets).map(([m,b])=>[m,{total:b.total,categories:{...b.categories}}]))
+  };
+}
+
+/* ---------- v1.2 数据契约校验 ---------- */
+function validateV2(x){
+  if(!x||typeof x!=='object'||x.version!==2||!Array.isArray(x.entries)||x.entries.length>100000||!Array.isArray(x.categories)||!x.categories.length||x.categories.length>MAX_CATEGORIES)
+    throw Error('账本格式或版本不支持。');
+  if(x.categories.some(c=>typeof c!=='string'||!c.trim()||c!==c.trim()||c.length>12)||new Set(x.categories).size!==x.categories.length)
+    throw Error('分类无效或重复。');
+  if(!CORE_CATEGORIES.every(c=>x.categories.includes(c)))
+    throw Error('分类必须包含：日常吃饭、购物、零食、聚餐。');
+  if(!PAYMENTS.includes(x.defaultPayment)||!x.plans||typeof x.plans!=='object'||Array.isArray(x.plans))
+    throw Error('账本设置无效。');
+
+  const ids=new Set();
+  for(const e of x.entries){
+    if(!e||typeof e.id!=='string'||!e.id||e.id.length>100||ids.has(e.id)||!Object.hasOwn(TYPES,e.type)||!Number.isSafeInteger(e.amount)||e.amount<=0||e.amount>999999999||!validDate(e.date)||!PAYMENTS.includes(e.payment)||typeof e.note!=='string'||e.note.length>120||typeof e.category!=='string')
+      throw Error('账单字段无效或记录 ID 重复。');
+    ids.add(e.id);
+    if(e.type==='expense'&&!x.categories.includes(e.category))throw Error('消费分类不存在。');
+    if(e.type==='refund'){
+      if(typeof e.parentId!=='string')throw Error('退款缺少关联消费。');
+    }else if(e.parentId)throw Error('普通记录不能关联退款。');
+  }
+
+  const byId=new Map(x.entries.map(e=>[e.id,e]));
+  const refunded=new Map();
+  for(const e of x.entries){
+    if(e.type!=='refund')continue;
+    const parent=byId.get(e.parentId);
+    if(!parent||parent.type!=='expense'||e.date<parent.date)throw Error('退款必须关联有效消费，日期不能早于消费。');
+    const total=(refunded.get(parent.id)||0)+e.amount;
+    refunded.set(parent.id,total);
+    if(total>parent.amount)throw Error('累计退款不能超过原消费金额。');
+  }
+
+  const monthly=new Set(x.categories.filter(c=>c!==FOOD_CATEGORY));
+  const plans={};
+  for(const [m,p] of Object.entries(x.plans)){
+    if(!validMonth(m)||!p||typeof p!=='object'||Array.isArray(p))throw Error('钱袋方案数据无效。');
+    const {allowance,dailyFood,reserve,reserveUsed,foodTopUp}=p;
+    if(![allowance,dailyFood,reserve,reserveUsed,foodTopUp].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999))
+      throw Error('钱袋方案数据无效。');
+    if(allowance<=0)throw Error('生活费总额需要大于 0 元。');
+    if(reserveUsed>reserve)throw Error('已动用备用金不能超过计划备用金总额。');
+    if(foodTopUp>reserveUsed)throw Error('备用金转入吃饭的金额无效。');
+    const days=daysInMonth(m);
+    const foodBase=dailyFood*days;
+    if(!Number.isSafeInteger(foodBase))throw Error('钱袋方案数据无效。');
+    if(foodBase+reserve>allowance)throw Error('生活费不足以覆盖吃饭预算和备用金。');
+    const baseFree=allowance-foodBase-reserve;
+    const available=baseFree+reserveUsed-foodTopUp;
+    if(!p.allocations||typeof p.allocations!=='object'||Array.isArray(p.allocations))throw Error('分类分配数据无效。');
+    let sum=0;
+    for(const [c,n] of Object.entries(p.allocations)){
+      if(c===FOOD_CATEGORY||!monthly.has(c))throw Error('分类分配里出现了不属于月度自由消费的分类。');
+      if(!Number.isSafeInteger(n)||n<0||n>999999999)throw Error('分类分配金额无效。');
+      sum+=n;
+    }
+    if(sum>available)throw Error('分类分配合计不能超过可分配的月度自由消费额度。');
+    plans[m]={allowance,dailyFood,reserve,reserveUsed,foodTopUp,allocations:{...p.allocations}};
+  }
+
+  return {
+    version:2,
+    categories:[...x.categories],
+    defaultPayment:x.defaultPayment,
+    entries:canonicalEntries(x.entries,byId),
+    plans
+  };
+}
+
+/* ---------- v1.1 账本 → v1.2 迁移（旧预算不沿用） ---------- */
+function migrateV1(old){
+  const v=validateV1(old);
+  const mapCategory=c=>c==='餐饮'?FOOD_CATEGORY:c;
+  const cats=[];
+  for(const c of v.categories){
+    const mapped=mapCategory(c);
+    if(!cats.includes(mapped))cats.push(mapped);
+  }
+  for(const c of CORE_CATEGORIES)if(!cats.includes(c))cats.push(c);
+  const entries=v.entries.map(e=>({...e,category:mapCategory(e.category)}));
+  return validateV2({version:2,categories:cats,defaultPayment:v.defaultPayment,entries,plans:{}});
+}
+
+/* ---------- 运行时状态与本地存储 ---------- */
+let state=fresh(),raw=null,blocked=false;
+let page='home',editId=null,parentId=null,formStart='',limit=40,toastTimer;
+let dialogOpener=null;
+let searchTimer;
+let filterCatKey=null;
+let adjustmentNotice='';
+let migrationNotice='';
+let migrationIsError=false;
+// 索引：避免渲染时反复遍历整个账本。
+let entryById=new Map(),entryRank=new Map(),refundedByParent=new Map();
+
+function rebuildIndex(){
+  entryById=new Map();
+  entryRank=new Map();
+  refundedByParent=new Map();
+  state.entries.forEach((e,i)=>{
+    entryById.set(e.id,e);
+    entryRank.set(e.id,i);
+    if(e.type==='refund')refundedByParent.set(e.parentId,(refundedByParent.get(e.parentId)||0)+e.amount);
+  });
+}
+function warn(message){
+  $('storage-warning').textContent=message;
+  $('storage-warning').hidden=!message;
+}
+function showMigrationNotice(message,isError=false){
+  migrationNotice=message||'';
+  migrationIsError=isError;
+  const el=$('migration-notice');
+  el.textContent=migrationNotice;
+  el.className='notice '+(isError?'error':'success');
+  el.hidden=!migrationNotice;
+}
+
+function commit(next,{restore=false}={}){
+  if(blocked&&!restore)throw Error('本地账本不可写。请先到设置导出原始数据或恢复有效备份。');
+  const checked=validateV2(next);
+  let current;
+  try{current=localStorage.getItem(KEY);}
+  catch(e){throw Error('保存失败：无法访问浏览器存储。记录尚未保存，请先导出备份。');}
+  if(current!==raw)throw Error('账本已在另一个窗口更新。请关闭此窗口并重新打开，避免覆盖记录。');
+  const serialized=JSON.stringify(checked);
+  try{localStorage.setItem(KEY,serialized);}
+  catch(e){throw Error('保存失败：浏览器存储被禁用或空间不足。记录尚未保存，请先导出备份。');}
+  state=checked;
+  raw=serialized;
+  blocked=false;
+  rebuildIndex();
+  warn('');
+}
+function mutate(fn){
+  const next=cloneState(state);
+  fn(next);
+  commit(next);
+  render();
+}
+function toast(message){
+  clearTimeout(toastTimer);
+  $('toast').textContent=message;
+  toastTimer=setTimeout(()=>{$('toast').textContent='';},3500);
+}
+const month=()=> $('month').value;
+
+/* ---------- 统计工具 ---------- */
+function monthEntries(m=month()){return state.entries.filter(e=>e.date.startsWith(m));}
+function totalOf(entries,type){
+  let total=0;
+  for(const e of entries)if(e.type===type)total+=e.amount;
+  return total;
+}
+function net(entries){
+  let total=0;
+  for(const e of entries){
+    if(e.type==='expense')total+=e.amount;
+    else if(e.type==='refund')total-=e.amount;
+  }
+  return total;
+}
+function catOf(e){
+  return e.type==='refund'?(entryById.get(e.parentId)?.category||e.category):e.category;
+}
+function refundedOf(id){return refundedByParent.get(id)||0;}
+function categoryTotals(entries){
+  const totals=new Map(state.categories.map(c=>[c,0]));
+  for(const e of entries){
+    if(e.type==='expense'){
+      const c=catOf(e);
+      totals.set(c,(totals.get(c)||0)+e.amount);
+    }else if(e.type==='refund'){
+      const c=catOf(e);
+      totals.set(c,(totals.get(c)||0)-e.amount);
+    }
+  }
+  return state.categories.map(c=>({name:c,value:totals.get(c)||0})).sort((a,b)=>b.value-a.value);
+}
+function sorted(entries){
+  return [...entries].sort((a,b)=>b.date.localeCompare(a.date)||(entryRank.get(b.id)||0)-(entryRank.get(a.id)||0));
+}
+function monthlyCategories(){return state.categories.filter(c=>c!==FOOD_CATEGORY);}
+function moneyByCategory(entries){
+  const map=new Map();
+  for(const e of entries){
+    if(e.type!=='expense'&&e.type!=='refund')continue;
+    const c=catOf(e);
+    map.set(c,(map.get(c)||0)+(e.type==='expense'?e.amount:-e.amount));
+  }
+  return map;
+}
+function planFigures(plan,entries,m){
+  const days=daysInMonth(m);
+  const foodBase=plan.dailyFood*days;
+  const foodBudget=foodBase+plan.foodTopUp;
+  const baseFree=plan.allowance-foodBase-plan.reserve;
+  const reserveUsedFree=plan.reserveUsed-plan.foodTopUp;
+  const freeAvailable=baseFree+reserveUsedFree;
+  const catNet=moneyByCategory(entries);
+  const foodSpent=catNet.get(FOOD_CATEGORY)||0;
+  let freeSpent=0;
+  for(const [c,v] of catNet)if(c!==FOOD_CATEGORY)freeSpent+=v;
+  const allocated=Object.values(plan.allocations||{}).reduce((a,n)=>a+n,0);
+  const reserveRemaining=plan.reserve-plan.reserveUsed;
+  return {days,foodBase,foodBudget,baseFree,reserveUsedFree,freeAvailable,catNet,foodSpent,freeSpent,allocated,unallocated:freeAvailable-allocated,freeRemaining:freeAvailable-freeSpent,reserveRemaining};
+}
+
+/* ---------- 可复用的小视图 ---------- */
+function blank(message='还没有记录，从今天的一笔开始。'){
+  return `<div class="empty"><strong>把生活，慢慢记下来</strong>${message}<br><button type="button" class="primary" data-action="add">记第一笔</button></div>`;
+}
+function rows(entries){
+  return entries.map(e=>{
+    const category=catOf(e);
+    const sign=e.type==='expense'?'−':e.type==='transfer'?'':'+';
+    const mark=e.type==='expense'?(category===FOOD_CATEGORY?'饭':escapeHTML(category.slice(0,1))):e.type==='income'?'收':e.type==='refund'?'退':'转';
+    const meta=e.type==='expense'||e.type==='refund'
+      ?`${escapeHTML(category)} · ${TYPES[e.type]} · ${escapeHTML(e.payment)} · ${e.date.slice(5)}`
+      :`${TYPES[e.type]} · ${escapeHTML(e.payment)} · ${e.date.slice(5)}`;
+    return `<div class="entry"><span class="entry-mark kind-${e.type}" aria-hidden="true">${mark}</span><div class="entry-info"><div class="entry-title">${escapeHTML(e.note||category)}</div><small>${meta}</small></div><div class="entry-right"><div class="amount ${e.type}">${sign}¥${money(e.amount)}</div><button type="button" class="text-btn" data-edit="${escapeHTML(e.id)}" aria-haspopup="dialog" aria-label="详情：${escapeHTML(e.note||category)}，${TYPES[e.type]}${money(e.amount)}元">详情</button></div></div>`;
+  }).join('');
+}
+function categoryBars(entries){
+  const data=categoryTotals(entries).filter(c=>c.value!==0);
+  const max=Math.max(1,...data.map(c=>Math.abs(c.value)));
+  return data.map(c=>`<div class="category-row"><div class="flex between"><span>${escapeHTML(c.name)}</span><span class="small ${c.value<0?'negative':''}">${yuan(c.value)}</span></div><div class="progress" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,c.value)/max*100)}%"></i></div></div>`).join('')||'<p class="muted">记录支出后，这里会显示分类花费。</p>';
+}
+function fundRowsHtml(plan,figures,showEmpty=false){
+  const rows=[];
+  for(const c of monthlyCategories()){
+    const alloc=plan.allocations?.[c]||0;
+    const spent=figures.catNet.get(c)||0;
+    if(!showEmpty&&alloc===0&&spent===0)continue;
+    const left=alloc-spent;
+    const over=left<0;
+    const width=alloc>0?Math.min(100,Math.max(0,spent)/alloc*100):(spent>0?100:0);
+    let status;
+    if(alloc===0){
+      status=spent>0?`超出 ${yuan(spent)}`:spent<0?`结余 ${yuan(-spent)}`:'未分配';
+    }else{
+      status=over?`超出 ${yuan(-left)}`:`剩余 ${yuan(left)}`;
+    }
+    const detail=alloc>0?`已花 ${yuan(spent)} / 分配 ${yuan(alloc)}`:`未分配 · 已花 ${yuan(spent)}`;
+    rows.push(`<div class="fund-row ${over?'negative':''}"><div class="fund-head"><span class="fund-name">${escapeHTML(c)}</span><strong class="fund-left">${status}</strong></div><div class="progress ${over?'over':''}" aria-hidden="true"><i style="width:${width}%"></i></div><div class="small muted">${detail}</div></div>`);
+  }
+  return rows.join('');
+}
+function trend(entries){
+  const isCurrent=month()===today().slice(0,7);
+  const end=isCurrent?Number(today().slice(-2)):new Date(Number(month().slice(0,4)),Number(month().slice(5)),0).getDate();
+  const days=Array.from({length:7},(_,i)=>end-6+i).filter(d=>d>0);
+  const values=days.map(d=>totalOf(entries.filter(e=>Number(e.date.slice(-2))===d),'expense'));
+  const max=Math.max(1,...values);
+  const label=days.map((d,i)=>d+'日支出'+money(values[i])+'元').join('；');
+  return '<div class="trend" role="img" aria-label="'+escapeHTML(label)+'">'+days.map((d,i)=>`<div class="trend-col" title="${d}日支出 ¥${money(values[i])}"><i style="height:${Math.max(2,values[i]/max*72)}px"></i><span>${d}日</span></div>`).join('')+'</div>';
+}
+
+/* ---------- 首页：先回答两个问题 ---------- */
+function renderHome(){
+  const m=month();
+  const entries=monthEntries();
+  const plan=state.plans[m]||null;
+  const todayIso=today();
+  const currentMonth=todayIso.slice(0,7);
+  let main='';
+  if(plan){
+    const fig=planFigures(plan,entries,m);
+    let foodKicker,foodAmount,foodSub,foodNote,foodNoteWarn=false,foodPct=0;
+    if(m===currentMonth){
+      const todaySpent=net(entries.filter(e=>e.date===todayIso&&catOf(e)===FOOD_CATEGORY));
+      const todayPlan=plan.dailyFood;
+      const todayLeft=todayPlan-todaySpent;
+      const over=todayLeft<0;
+      const elapsedDays=Number(todayIso.slice(-2));
+      const foodMargin=plan.dailyFood*elapsedDays+plan.foodTopUp-fig.foodSpent;
+      foodKicker=over?'今天超出':'今天吃饭还能花';
+      foodAmount=yuan(Math.abs(todayLeft));
+      foodSub=`今日计划 ${yuan(todayPlan)} · 已花 ${yuan(todaySpent)}`;
+      if(over){
+        if(foodMargin>=0){
+          foodNote=`今天超出 ${yuan(-todayLeft)}，已从本月吃饭余量抵扣；吃饭余量还剩 ${yuan(foodMargin)}。`;
+        }else{
+          foodNote=`今天超出 ${yuan(-todayLeft)}，本月吃饭已超出计划 ${yuan(-foodMargin)}；建议调整每日吃饭计划或主动使用备用金，系统不会自动动用备用金。`;
+          foodNoteWarn=true;
+        }
+      }else if(foodMargin>=0){
+        foodNote=`本月吃饭余量 ${yuan(foodMargin)}，每天仍按 ${yuan(plan.dailyFood)} 安排，不会自动增加明日额度。`;
+      }else{
+        foodNote=`本月吃饭已超出计划 ${yuan(-foodMargin)}，建议调整每日吃饭计划；备用金不会自动动用。`;
+        foodNoteWarn=true;
+      }
+      foodPct=todayPlan>0?Math.min(100,Math.max(0,todaySpent)/todayPlan*100):(todaySpent>0?100:0);
+    }else{
+      const past=m<currentMonth;
+      const left=fig.foodBudget-fig.foodSpent;
+      if(past){
+        foodKicker=left<0?'本月吃饭超出':'本月吃饭结余';
+        foodAmount=yuan(Math.abs(left));
+        foodSub=`每日计划 ${yuan(plan.dailyFood)} × ${fig.days} 天 · 已花 ${yuan(fig.foodSpent)}`;
+        foodNote=left<0?`本月吃饭超出预算 ${yuan(-left)}。`:`本月吃饭预算 ${yuan(fig.foodBudget)}，结余 ${yuan(left)}。`;
+      }else{
+        foodKicker='本月吃饭预算';
+        foodAmount=yuan(fig.foodBudget);
+        foodSub=`每日计划 ${yuan(plan.dailyFood)} × ${fig.days} 天`;
+        foodNote='该月还没有开始；所有额度都按计划预留。';
+      }
+      foodPct=fig.foodBudget>0?Math.min(100,Math.max(0,fig.foodSpent)/fig.foodBudget*100):(fig.foodSpent>0?100:0);
+      if(left<0)foodNoteWarn=true;
+    }
+    const foodCard=`<div class="panel hero bag-card food-bag"><div class="flex between wrap"><span class="bag-kicker">${foodKicker}</span><span class="pill">${m===currentMonth?dateLabel(todayIso):m.replace('-',' 年 ')+' 月'}</span></div><div class="bag-amount">${foodAmount}</div><p class="small muted bag-sub">${foodSub}</p><div class="progress" aria-hidden="true"><i style="width:${foodPct}%"></i></div><p class="small muted bag-note ${foodNoteWarn?'warn':''}">${foodNote}</p><div class="food-stats"><div><span class="small muted">本月吃饭预算</span><strong>${yuan(fig.foodBudget)}</strong></div><div><span class="small muted">本月已吃</span><strong>${yuan(fig.foodSpent)}</strong></div></div></div>`;
+
+    const freeLeft=fig.freeRemaining;
+    const freeOver=freeLeft<0;
+    const freePct=fig.freeAvailable>0?Math.min(100,Math.max(0,fig.freeSpent)/fig.freeAvailable*100):(fig.freeSpent>0?100:0);
+    const freeRows=fundRowsHtml(plan,fig,false);
+    const freeCard=`<div class="panel bag-card free-bag"><div class="flex between wrap"><span class="bag-kicker">${freeOver?'本月自由消费超出':'本月自由消费还剩'}</span><span class="pill">${m.replace('-',' 年 ')} 月</span></div><div class="bag-amount ${freeOver?'negative':''}">${yuan(Math.abs(freeLeft))}</div><p class="small muted bag-sub">本月可分配 ${yuan(fig.freeAvailable)} · 已花 ${yuan(fig.freeSpent)}${fig.reserveUsedFree>0?` · 含备用金转入 ${yuan(fig.reserveUsedFree)}`:''}</p><div class="progress ${freeOver?'over':''}" aria-hidden="true"><i style="width:${freePct}%"></i></div><div class="fund-list">${freeRows||'<p class="help">还没有给购物、零食、聚餐分配额度。可以在「预算与回顾」里分配。</p>'}</div>${fig.unallocated>0?`<p class="help">尚未分配 ${yuan(fig.unallocated)}，可在「预算与回顾」里继续分配。</p>`:''}<button type="button" class="text-btn card-link" data-go="budget">调整分配</button></div>`;
+
+    const reserveText=plan.reserve===0?'本月没有计划备用金。':(plan.reserveUsed===0?`备用金 ${yuan(plan.reserve)}，未动用。单独保留，不计入上面可花的钱。`:`备用金初始 ${yuan(plan.reserve)} · 已动用 ${yuan(plan.reserveUsed)} · 剩余 ${yuan(fig.reserveRemaining)}。单独保留，不计入上面可花的钱。`);
+    const reserveCard=`<div class="panel reserve-bag"><div class="flex between wrap"><div><div class="bag-kicker">不动备用金</div><div class="reserve-amount">${yuan(fig.reserveRemaining)}</div><p class="small muted" style="margin:0">${reserveText}</p></div><div class="flex reserve-actions"><span class="pill">${plan.reserve===0?'未设':(plan.reserveUsed===0?'未动用':`已动用 ${yuan(plan.reserveUsed)}`)}</span><button type="button" class="text-btn" data-go="budget">管理备用金</button></div></div></div>`;
+    main=`<div class="grid bags-grid">${foodCard}${freeCard}</div>${reserveCard}`;
+  }else{
+    const onboardLead=entries.length
+      ?`本月已经有 ${entries.length} 笔记录，但还没有设置钱袋方案。设置后才能看到「今天吃饭还能花」和「本月自由消费还剩」。`
+      :'先填本月生活费、每天吃饭计划和要留住的备用金，系统会按当月实际天数自动算出吃饭预算和可自由分配的额度。';
+    main=`<div class="panel onboard"><div class="flex between wrap"><span class="eyebrow">三个钱袋</span><span class="pill">${m} · ${daysInMonth(m)} 天</span></div><h2>先把这个月的钱分进三个钱袋</h2><p class="muted" style="margin:0 0 10px">${onboardLead}</p><p class="help">日常吃饭按天计划，结余留在当月吃饭钱袋；购物、零食、聚餐等月度自由消费按月分配；备用金单独保留、不自动动用。</p><div class="onboard-actions"><button type="button" class="primary" data-go="budget">设置本月方案</button></div></div>`;
+  }
+  const rawExpense=totalOf(entries,'expense'),refundTotal=totalOf(entries,'refund'),income=totalOf(entries,'income'),netSpent=rawExpense-refundTotal;
+  const overview=`<div class="panel"><div class="section-head"><h2>本月总览</h2><button type="button" class="text-btn" data-go="ledger">查看全部账单</button></div><div class="budget-summary overview-metrics"><div class="metric"><span class="small muted">本月总支出</span><strong>${yuan(rawExpense)}</strong></div><div class="metric"><span class="small muted">净消费</span><strong>${yuan(netSpent)}</strong></div><div class="metric"><span class="small muted">实际收入</span><strong>${yuan(income)}</strong></div><div class="metric"><span class="small muted">已退回</span><strong>${yuan(refundTotal)}</strong></div></div><p class="help">「本月总支出」= 全部消费；净消费 = 支出 − 退款；转账不计入收支。钱袋数字见上方。</p></div>`;
+  const grid=`<div class="grid"><div class="panel"><div class="section-head"><h2>钱花在哪里</h2><button type="button" class="text-btn" data-go="budget">查看预算</button></div>${categoryBars(entries)}</div><div class="panel"><div class="section-head"><h2>最近的记录</h2><button type="button" class="text-btn" data-go="ledger">全部账单</button></div>${entries.length?rows(sorted(entries).slice(0,5)):blank()}</div></div>`;
+  $('home').innerHTML=`${main}${overview}${grid}<p class="help home-footnote">钱袋彼此独立：买衣服从「月度自由消费」扣，不会减少「今天吃饭还能花」；今天没花完的吃饭钱留在本月吃饭余量里，但明天仍按每日计划安排。备用金只有主动确认后才会转入其他钱袋。</p>`;
+}
+
+/* ---------- 账单页 ---------- */
+function syncFilterCategories(){
+  const key=JSON.stringify(state.categories);
+  if(filterCatKey===key)return;
+  const select=$('filter-cat'),old=select.value;
+  const extras=['收入','账户转账'].filter(c=>!state.categories.includes(c));
+  select.innerHTML='<option value="">全部分类</option>'+[...state.categories,...extras].map(c=>`<option>${escapeHTML(c)}</option>`).join('');
+  filterCatKey=key;
+  if([...select.options].some(o=>o.value===old))select.value=old;
+}
+
+function renderLedger(){
+  syncFilterCategories();
+  const q=$('search').value.trim().toLowerCase();
+  const type=$('filter-type').value;
+  const category=$('filter-cat').value;
+  const entries=sorted(monthEntries().filter(e=>(!type||e.type===type)&&(!category||catOf(e)===category)&&(!q||[e.note,catOf(e),e.payment,TYPES[e.type]].join(' ').toLowerCase().includes(q))));
+  $('filter-summary').innerHTML=`找到 ${entries.length} 笔 · <span class="nowrap">支出 ${yuan(totalOf(entries,'expense'))}</span> · <span class="nowrap">退款 ${yuan(totalOf(entries,'refund'))}</span> · <span class="nowrap">收入 ${yuan(totalOf(entries,'income'))}</span>`;
+  $('clear-filters').hidden=!(q||type||category);
+
+  const dayNet=new Map();
+  for(const e of entries){
+    if(e.type!=='expense'&&e.type!=='refund')continue;
+    dayNet.set(e.date,(dayNet.get(e.date)||0)+(e.type==='expense'?e.amount:-e.amount));
+  }
+  let html='',lastDate='';
+  for(const e of entries.slice(0,limit)){
+    if(e.date!==lastDate){
+      lastDate=e.date;
+      html+=`<div class="date-head"><span>${dateLabel(e.date)}</span><span>当日净消费 ${yuan(dayNet.get(e.date)||0)}</span></div>`;
+    }
+    html+=rows([e]);
+  }
+  $('ledger-list').innerHTML=html||(state.entries.length?'<div class="empty">没有符合条件的账单，试试其他月份或筛选条件。</div>':blank());
+  $('more').hidden=entries.length<=limit;
+}
+
+/* ---------- 月度方案表单（预算页共用） ---------- */
+function planFormHtml(plan,hasPrevPlan){
+  const alloc=plan?.allocations||{};
+  const fields=monthlyCategories().map((c,i)=>`<div class="field"><label for="alloc-${i}">${escapeHTML(c)}（元）</label><input id="alloc-${i}" data-category="${escapeHTML(c)}" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="0" aria-describedby="plan-error" value="${alloc[c]?(alloc[c]/100).toFixed(2):''}"></div>`).join('');
+  const usedHelp=plan&&plan.reserveUsed>0?`<p class="help">已动用备用金 ${yuan(plan.reserveUsed)}${plan.foodTopUp?`（其中 ${yuan(plan.foodTopUp)} 转入吃饭钱袋）`:''}；计划备用金总额不能低于已动用金额。</p>`:'';
+  return `<form id="plan-form" novalidate>
+    <div class="plan-basics">
+      <div class="field"><label for="plan-allowance">本月生活费（元）</label><input id="plan-allowance" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例如 2000" aria-describedby="plan-error" value="${plan?(plan.allowance/100).toFixed(2):''}"></div>
+      <div class="field"><label for="plan-daily">每天吃饭计划（元）</label><input id="plan-daily" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例如 40" aria-describedby="plan-error" value="${plan?(plan.dailyFood/100).toFixed(2):''}"></div>
+      <div class="field"><label for="plan-reserve">计划留作备用金（元）</label><input id="plan-reserve" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例如 200" aria-describedby="plan-error" value="${plan?(plan.reserve/100).toFixed(2):''}"></div>
+    </div>
+    ${usedHelp}
+    <div class="plan-preview muted" id="plan-preview" aria-live="polite"></div>
+    <hr class="divider">
+    <fieldset class="alloc-fieldset"><legend>月度自由消费分配（元）</legend><p class="help" style="margin-top:0">购物、零食、聚餐等分类的额度从这里分，合计不能超过可分配额度。日常吃饭不在这里，它按每天计划自动算。</p><div class="alloc-grid" style="margin-top:16px">${fields}</div></fieldset>
+    <p id="alloc-summary" class="help"></p>
+    <p id="plan-error" class="error-text" role="alert"></p>
+    <div class="flex wrap form-actions"><button class="primary" type="submit">保存本月方案</button>${hasPrevPlan?'<button type="button" id="copy-last-plan" class="text-btn">沿用上月方案</button>':''}</div>
+  </form>`;
+}
+
+function updatePlanPreview(){
+  const preview=$('plan-preview'),summary=$('alloc-summary');
+  if(!preview)return;
+  const existing=state.plans[month()];
+  const used=existing?existing.reserveUsed:0;
+  const top=existing?existing.foodTopUp:0;
+  const days=daysInMonth(month());
+  let allowance,daily,reserve;
+  if(!$('plan-allowance').value.trim()){
+    preview.className='plan-preview muted';
+    preview.textContent='填写生活费、每天吃饭计划和备用金后，这里会自动算出本月吃饭预算和可自由分配的额度。';
+    summary.textContent='';summary.className='help';
+    return;
+  }
+  try{
+    allowance=cents($('plan-allowance').value,true);
+    daily=cents($('plan-daily').value||'0',true);
+    reserve=cents($('plan-reserve').value||'0',true);
+  }catch(err){
+    preview.className='plan-preview negative';preview.textContent='请输入有效金额（最多两位小数）。';
+    summary.textContent='';summary.className='help';
+    return;
+  }
+  const foodBase=daily*days;
+  const baseFree=allowance-foodBase-reserve;
+  const available=baseFree+used-top;
+  if(allowance<=0){
+    preview.className='plan-preview negative';preview.textContent='本月生活费需要大于 0 元。';
+  }else if(baseFree<0){
+    preview.className='plan-preview negative';
+    preview.textContent=`生活费 ${yuan(allowance)} 不足以覆盖本月吃饭预算 ${yuan(foodBase)}（${yuan(daily)} × ${days} 天）和备用金 ${yuan(reserve)}。`;
+  }else if(existing&&reserve<existing.reserveUsed){
+    preview.className='plan-preview negative';
+    preview.textContent=`计划备用金 ${yuan(reserve)} 低于已动用的 ${yuan(existing.reserveUsed)}，请把备用金总额设为至少 ${yuan(existing.reserveUsed)}。`;
+  }else if(available<0){
+    preview.className='plan-preview negative';
+    preview.textContent='本月可分配额度不足：请提高生活费，或降低已动用备用金的安排。';
+  }else{
+    preview.className='plan-preview';
+    preview.innerHTML=`本月共 <strong>${days}</strong> 天 · 吃饭预算 <strong>${yuan(foodBase)}</strong>（${yuan(daily)} × ${days}）· 月度自由消费可分配 <strong>${yuan(available)}</strong> · 备用金 <strong>${yuan(reserve)}</strong>${used?`<br><span class="muted">已动用备用金 ${yuan(used)}${top?`，其中 ${yuan(top)} 转入吃饭钱袋`:''}。</span>`:''}`;
+  }
+  let sum=0,bad=false;
+  for(const input of document.querySelectorAll('#plan-form [data-category]')){
+    try{sum+=cents(input.value||'0',true);}catch(err){bad=true;break;}
+  }
+  if(bad){
+    summary.className='help negative';summary.textContent='分类分配里有无效金额，请检查。';
+  }else{
+    const rest=available-sum;
+    summary.className='help'+(rest<0?' negative':'');
+    summary.textContent=`已分配 ${yuan(sum)} / 可分配 ${yuan(Math.max(0,available))} · 未分配 ${yuan(rest)}${rest<0?'（超出可分配额度，请调整）':''}`;
+  }
+}
+
+function bindPlanForm(){
+  const form=$('plan-form');
+  if(!form)return;
+  form.addEventListener('input',updatePlanPreview);
+  updatePlanPreview();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const error=$('plan-error');
+    error.textContent='';
+    try{
+      const allowance=cents($('plan-allowance').value,true);
+      if(allowance<=0)throw Error('本月生活费需要大于 0 元。');
+      const dailyFood=cents($('plan-daily').value||'0',true);
+      const reserve=cents($('plan-reserve').value||'0',true);
+      const old=state.plans[month()]||null;
+      const allocations={};
+      for(const input of form.querySelectorAll('[data-category]'))allocations[input.dataset.category]=cents(input.value||'0',true);
+      const nextPlan={allowance,dailyFood,reserve,reserveUsed:old?.reserveUsed||0,foodTopUp:old?.foodTopUp||0,allocations};
+      const next=cloneState(state);
+      next.plans[month()]=nextPlan;
+      commit(next);
+      adjustmentNotice='';
+      render();
+      toast('本月方案已保存');
+    }catch(err){
+      error.textContent=err.message;
+    }
+  };
+  const copy=$('copy-last-plan');
+  if(copy)copy.onclick=()=>{
+    const prev=state.plans[shiftMonth(month(),-1)];
+    if(!prev)return;
+    $('plan-allowance').value=(prev.allowance/100).toFixed(2);
+    $('plan-daily').value=(prev.dailyFood/100).toFixed(2);
+    $('plan-reserve').value=(prev.reserve/100).toFixed(2);
+    for(const input of form.querySelectorAll('[data-category]')){
+      const v=prev.allocations?.[input.dataset.category]||0;
+      input.value=v?(v/100).toFixed(2):'';
+    }
+    updatePlanPreview();
+    toast('已填入上月方案，确认后请点「保存本月方案」');
+  };
+}
+
+function bindTransferForm(catNet){
+  const form=$('transfer-form');
+  if(!form)return;
+  const hint=$('transfer-hint'),error=$('transfer-error');
+  const updateHint=()=>{
+    const from=$('transfer-from').value,to=$('transfer-to').value;
+    if(from===to){hint.textContent='请选择两个不同的分类。';return;}
+    const p=state.plans[month()];
+    if(!p){hint.textContent='';return;}
+    const alloc=p.allocations[from]||0,spent=catNet.get(from)||0;
+    const available=Math.max(0,Math.min(alloc,alloc-spent));
+    hint.textContent=`「${from}」当前分配 ${yuan(alloc)}，已花 ${yuan(spent)}，可调出 ${yuan(available)}。`;
+  };
+  $('transfer-from').addEventListener('change',updateHint);
+  $('transfer-to').addEventListener('change',updateHint);
+  updateHint();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    error.textContent='';
+    try{
+      const from=$('transfer-from').value,to=$('transfer-to').value;
+      if(from===to)throw Error('调出和调入不能是同一个分类。');
+      const amount=cents($('transfer-amount').value);
+      const p=state.plans[month()];
+      if(!p)throw Error('请先设置本月方案。');
+      const fromAlloc=p.allocations[from]||0;
+      const left=Math.min(fromAlloc,fromAlloc-(catNet.get(from)||0));
+      if(left<=0)throw Error(`「${from}」没有未花的额度可以调出。`);
+      if(amount>left)throw Error(`「${from}」最多只能调出 ${yuan(left)}（已经花掉的部分不能调走）。`);
+      const next=cloneState(state);
+      const np=next.plans[month()];
+      np.allocations[from]=(np.allocations[from]||0)-amount;
+      np.allocations[to]=(np.allocations[to]||0)+amount;
+      commit(next);
+      const message=`已从「${from}」调拨 ${yuan(amount)} 到「${to}」，月度自由消费总额不变。`;
+      adjustmentNotice=message;
+      render();
+      toast(message);
+    }catch(err){
+      error.textContent=err.message;
+    }
+  };
+}
+
+function bindReserveForm(){
+  const form=$('reserve-form');
+  if(!form)return;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const error=$('reserve-error');
+    error.textContent='';
+    try{
+      const amount=cents($('reserve-amount').value);
+      const dest=$('reserve-to').value;
+      const p=state.plans[month()];
+      if(!p)throw Error('请先设置本月方案。');
+      const remaining=p.reserve-p.reserveUsed;
+      if(remaining<=0)throw Error('备用金已全部动用。');
+      if(amount>remaining)throw Error(`备用金只剩 ${yuan(remaining)} 可以动用。`);
+      let toName;
+      const isFood=dest==='food';
+      if(isFood){
+        toName=FOOD_CATEGORY;
+      }else if(dest.startsWith('cat:')&&monthlyCategories().includes(dest.slice(4))){
+        toName=dest.slice(4);
+      }else{
+        throw Error('请选择要转入的钱袋。');
+      }
+      const message=isFood
+        ?`确认动用备用金 ${yuan(amount)} 转入「日常吃饭」？转入后备用金剩余 ${yuan(remaining-amount)}；每天吃饭计划仍为 ${yuan(p.dailyFood)}。`
+        :`确认动用备用金 ${yuan(amount)} 转入「${toName}」？转入后备用金剩余 ${yuan(remaining-amount)}；月度自由消费可分配总额将增加 ${yuan(amount)}。`;
+      if(!confirm(message))return;
+      const next=cloneState(state);
+      const np=next.plans[month()];
+      np.reserveUsed+=amount;
+      if(isFood)np.foodTopUp+=amount;
+      else np.allocations[toName]=(np.allocations[toName]||0)+amount;
+      commit(next);
+      const done=`已动用备用金 ${yuan(amount)} 转入「${toName}」，备用金剩余 ${yuan(remaining-amount)}。`;
+      adjustmentNotice=done;
+      render();
+      toast(done);
+    }catch(err){
+      error.textContent=err.message;
+    }
+  };
+}
+
+/* ---------- 预算与回顾页 ---------- */
+function renderBudget(){
+  const m=month();
+  const entries=monthEntries();
+  const plan=state.plans[m]||null;
+  const days=daysInMonth(m);
+  const catNet=moneyByCategory(entries);
+  const spent=net(entries);
+  const previous=shiftMonth(m,-1);
+  const previousSpent=net(monthEntries(previous));
+  const diff=spent-previousSpent;
+  const hasPrevPlan=!!state.plans[previous];
+  const fig=plan?planFigures(plan,entries,m):null;
+  let html='';
+  if(adjustmentNotice)html+=`<div class="notice success" role="status">${escapeHTML(adjustmentNotice)}</div>`;
+  if(!plan){
+    html+=`<div class="panel"><div class="section-head"><h2>给这个月分好三个钱袋</h2><span class="pill">${m} · ${days} 天</span></div><p class="help" style="margin-top:0">先填本月生活费、每天吃饭计划和要留住的备用金。系统按当月天数自动算吃饭预算，剩下的就是月度自由消费可分配额度；可再分给购物、零食、聚餐等分类。</p><div style="margin-top:18px">${planFormHtml(null,hasPrevPlan)}</div></div>`;
+  }else{
+    html+=`<div class="panel"><div class="section-head"><h2>本月钱袋方案</h2><span class="pill">${m} · ${days} 天</span></div><div class="plan-facts"><div class="metric"><span class="small muted">本月生活费</span><strong>${yuan(plan.allowance)}</strong></div><div class="metric"><span class="small muted">吃饭预算</span><strong>${yuan(fig.foodBudget)}</strong><span class="small muted">${yuan(plan.dailyFood)} × ${days} 天${plan.foodTopUp?` + 备用金转入 ${yuan(plan.foodTopUp)}`:''}</span></div><div class="metric"><span class="small muted">月度自由消费</span><strong>${yuan(fig.freeAvailable)}</strong><span class="small muted">可分配</span></div><div class="metric"><span class="small muted">备用金剩余</span><strong>${yuan(fig.reserveRemaining)}</strong><span class="small muted">初始 ${yuan(plan.reserve)} · 已动用 ${yuan(plan.reserveUsed)}</span></div></div><details class="plan-details"><summary>修改本月方案</summary>${planFormHtml(plan,hasPrevPlan)}</details></div>`;
+    const cats=monthlyCategories();
+    const positiveFrom=cats.find(c=>((plan.allocations[c]||0)-(catNet.get(c)||0))>0)||cats[0]||'';
+    const toDefault=cats.find(c=>c!==positiveFrom)||positiveFrom;
+    const fromOptions=cats.map(c=>`<option value="${escapeHTML(c)}" ${c===positiveFrom?'selected':''}>${escapeHTML(c)}</option>`).join('');
+    const toOptions=cats.map(c=>`<option value="${escapeHTML(c)}" ${c===toDefault?'selected':''}>${escapeHTML(c)}</option>`).join('');
+    const reserveDestOptions='<optgroup label="本月吃饭钱袋"><option value="food">日常吃饭</option></optgroup><optgroup label="月度自由消费">'+cats.map(c=>`<option value="cat:${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')+'</optgroup>';
+    html+=`<div class="grid budget-tools"><div class="panel"><h2>在分类之间调额度</h2><p class="help" style="margin-top:8px">只调分类额度，不改变月度自由消费总额；只能从还没花掉的余额里调出。</p><form id="transfer-form" novalidate style="margin-top:18px"><div class="form-row"><div class="field"><label for="transfer-from">调出分类</label><select id="transfer-from">${fromOptions}</select></div><div class="field"><label for="transfer-to">调入分类</label><select id="transfer-to">${toOptions}</select></div></div><div class="field"><label for="transfer-amount">调整金额（元）</label><input id="transfer-amount" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例如 50" aria-describedby="transfer-error"></div><p id="transfer-hint" class="help"></p><p id="transfer-error" class="error-text" role="alert"></p><button class="primary" type="submit">确认调整</button></form></div><div class="panel"><h2>动用备用金</h2><p class="help" style="margin-top:8px">备用金现在剩余 ${yuan(fig.reserveRemaining)}。它不会自动补超支，只有你填写并确认后才会转入其他钱袋。转入「日常吃饭」会增加本月吃饭余量，不改变每日计划。</p>${fig.reserveRemaining>0?`<form id="reserve-form" novalidate style="margin-top:18px"><div class="form-row"><div class="field"><label for="reserve-amount">动用金额（元）</label><input id="reserve-amount" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例如 50" aria-describedby="reserve-error"></div><div class="field"><label for="reserve-to">转入钱袋</label><select id="reserve-to">${reserveDestOptions}</select></div></div><p class="help">可动用上限 ${yuan(fig.reserveRemaining)}。</p><p id="reserve-error" class="error-text" role="alert"></p><button class="primary" type="submit">动用备用金</button></form>`:`<p class="muted" style="margin-top:14px">${plan.reserve===0?'本月没有计划备用金。':'备用金已全部动用。'}</p>`}</div></div>`;
+  }
+  const usage=plan?`<div class="fund-list">${fundRowsHtml(plan,fig,false)}</div>${fig.unallocated>0?`<p class="help">尚未分配额度 ${yuan(fig.unallocated)}，可以在上方「修改本月方案」里继续分配。</p>`:''}<p class="help">只列出有分配或有支出的月度分类；其余分类可在「修改本月方案」里设置。</p>`:'<p class="muted plan-empty-note">保存本月方案后，这里会显示购物、零食、聚餐等分类的分配、已花和剩余。</p>';
+  const review=`<h2>本月小回顾</h2><div class="budget-summary"><div class="metric"><span class="small muted">本月净消费</span><strong>${yuan(spent)}</strong></div><div class="metric"><span class="small muted">比上月${diff>=0?'多':'少'}</span><strong>${yuan(Math.abs(diff))}</strong></div></div><p class="help">上月净消费 ${yuan(previousSpent)}。当前月可能尚未结束，且漏记会影响比较。</p><hr class="divider"><h3>最近 7 天的支出</h3>${trend(entries)}<p class="help">${m===today().slice(0,7)?'截至今天':'截至所选月末'}，显示原始支出，不扣退款。</p><hr class="divider"><p class="small muted">不必一下子改变所有习惯。可以先看看哪个月度分类花得最多，再决定要不要调整分配。</p>`;
+  html+=plan?`<div class="grid"><div class="panel"><h2>月度自由消费使用情况</h2>${usage}</div><div class="panel">${review}</div></div>`:`<div class="panel">${review}</div>`;
+  $('budget').innerHTML=html;
+
+  bindPlanForm();
+  if(plan){
+    bindTransferForm(catNet);
+    bindReserveForm();
+  }
+}
+
+/* ---------- 设置与备份 ---------- */
+function renderSettings(){
+  $('settings').innerHTML=`<div class="notice"><strong>这是你的本地账本</strong><br>当前没有登录和云端同步。换浏览器、换手机或更换网站地址，记录不会自动跟随；清理网站数据可能删除记录。如需多设备同步，需要另行接入登录与云数据库。</div><div class="panel"><h2>备份与迁移</h2><p class="muted small">JSON 包含全部账单、分类和月度钱袋方案，可完整恢复。CSV 便于表格查看，不作为完整恢复文件。备份含个人财务数据，请妥善保管。</p><div class="settings-actions"><button type="button" id="export-json" class="primary">导出完整备份（JSON）</button><button type="button" id="export-csv">导出账单（CSV）</button>${blocked?'<button type="button" id="export-raw" class="danger">导出原始数据以便恢复</button>':''}</div><hr class="divider"><label for="import-file">恢复 JSON 备份</label><p class="help">恢复会替换当前账本，不合并。请先导出当前记录备份；同一份备份重复恢复不会增加重复账单。也支持导入 v1.1 旧版 JSON：会保留全部记录和分类，但旧版月度预算不沿用。</p><input class="file-input" type="file" id="import-file" accept=".json,application/json"><p id="import-error" class="error-text" role="alert"></p><p class="help">微信账单导入暂未实现。本版本不读取微信支付记录。</p></div><div class="panel"><h2>记账偏好</h2><div class="field" style="margin-top:20px"><label for="default-payment">默认支付方式</label><select id="default-payment">${PAYMENTS.map(p=>`<option ${state.defaultPayment===p?'selected':''}>${p}</option>`).join('')}</select></div><label for="new-category">添加消费分类</label><div class="flex"><input id="new-category" placeholder="例如：宠物" maxlength="12" autocomplete="off"><button type="button" id="add-category">添加</button></div><p class="help">除「日常吃饭」外，其他消费分类都属于月度自由消费，可在每月方案里分配额度。现有分类：${state.categories.map(escapeHTML).join('、')}。保留历史分类，避免账单失去归属。</p></div><div class="panel"><h2>关于这本账</h2><p class="small muted">慢慢记 v${APP_VERSION} · 人民币单币种 · 无外部字体、脚本或统计服务。<br>日常吃饭按天计划，结余留在当月吃饭钱袋；购物、零食、聚餐等按月分配，可手动调拨；备用金只在主动确认后使用。<br>自己的账户间转账不计入消费；给别人付款应按实际用途记支出。借出和收回借款的专门管理、固定账单提醒、自动微信导入暂不支持。</p></div>`;
+  $('export-json').onclick=()=>download(JSON.stringify(state,null,2),'慢慢记备份-'+today()+'.json','application/json');
+  $('export-csv').onclick=exportCSV;
+  if(blocked)$('export-raw').onclick=()=>download(raw||'未能读取本地存储','慢慢记原始数据-'+today()+'.txt','text/plain');
+  $('import-file').onchange=importBackup;
+  $('default-payment').onchange=e=>{
+    try{mutate(s=>{s.defaultPayment=e.target.value;});toast('默认支付方式已保存');}
+    catch(err){toast(err.message);renderSettings();}
+  };
+  const addCategory=()=>{
+    try{
+      const c=$('new-category').value.trim();
+      if(!c||c.length>12||state.categories.includes(c)||['收入','账户转账'].includes(c))throw Error('请输入 1–12 字的新分类，不能重复或使用保留名称。');
+      if(state.categories.length>=MAX_CATEGORIES)throw Error(`最多支持 ${MAX_CATEGORIES} 个分类。`);
+      mutate(s=>{s.categories.push(c);});
+      toast('分类已添加');
+      $('new-category')?.focus();
+    }catch(err){toast(err.message);}
+  };
+  $('add-category').onclick=addCategory;
+  $('new-category').addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();addCategory();}
+  });
+}
+
+/* ---------- 渲染与导航 ---------- */
+function render(){
+  if(page==='home')renderHome();
+  else if(page==='ledger')renderLedger();
+  else if(page==='budget')renderBudget();
+  else if(page==='settings')renderSettings();
+}
+function go(nextPage){
+  if(!Object.hasOwn(PAGE_TITLES,nextPage))return;
+  const changed=page!==nextPage;
+  page=nextPage;
+  for(const name of Object.keys(PAGE_TITLES))$(name).hidden=name!==nextPage;
+  document.querySelectorAll('[data-page]').forEach(button=>{
+    if(button.dataset.page===nextPage)button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+  const title=PAGE_TITLES[nextPage];
+  $('page-title').textContent=title;
+  document.title=nextPage==='home'?'慢慢记 · 个人账本':`${title} · 慢慢记`;
+  $('monthbar').hidden=nextPage==='settings';
+  render();
+  window.scrollTo(0,0);
+  if(changed)$('page-title').focus({preventScroll:true});
+}
+
+/* ---------- 记账弹窗与键盘焦点 ---------- */
+function formSnapshot(){
+  return JSON.stringify(['entry-type','amount','category','date','payment','note'].map(id=>$(id).value));
+}
+function findDetailButton(id){
+  return [...document.querySelectorAll('[data-edit]')].find(button=>button.dataset.edit===id&&!button.closest('[hidden]'))||null;
+}
+function focusAfterDialog(preferredId=null){
+  const opener=dialogOpener&&dialogOpener.isConnected&&!dialogOpener.closest('[hidden]')?dialogOpener:null;
+  const target=(preferredId&&findDetailButton(preferredId))||opener||$('add');
+  if(target)target.focus({preventScroll:true});
+  dialogOpener=null;
+}
+function closeEntry(){
+  if(formSnapshot()!==formStart&&!confirm('这笔记录还没有保存，确定放弃修改吗？'))return;
+  $('entry-dialog').close();
+  focusAfterDialog();
+}
+function openEntry(id=null,refundParent=null){
+  const existing=id?entryById.get(id):null;
+  if(id&&!existing)return;
+  const parent=refundParent?entryById.get(refundParent):null;
+  if(refundParent&&(!parent||parent.type!=='expense'))return;
+
+  if(!$('entry-dialog').open){
+    dialogOpener=document.activeElement instanceof HTMLElement?document.activeElement:null;
+  }
+  editId=existing?existing.id:null;
+  parentId=refundParent||(existing?.type==='refund'?existing.parentId:null);
+
+  const form=$('entry-form');
+  form.reset();
+  $('entry-error').textContent='';
+  const type=existing?.type||(refundParent?'refund':'expense');
+  $('entry-type').value=type;
+  $('entry-type').disabled=!!refundParent||existing?.type==='refund'||!!(existing&&refundedOf(existing.id)>0);
+  $('entry-type').querySelector('[value="refund"]').hidden=!(refundParent||existing?.type==='refund');
+  $('category').innerHTML=state.categories.map(c=>`<option>${escapeHTML(c)}</option>`).join('');
+  $('category').value=existing?.category||parent?.category||state.categories[0];
+  $('amount').value=existing?(existing.amount/100).toFixed(2):'';
+  $('date').max=today();
+  $('date').value=existing?.date||today();
+  const source=parent||(existing?.type==='refund'?entryById.get(existing.parentId):null);
+  $('date').min=source?source.date:'1900-01-01';
+  $('payment').value=existing?.payment||state.defaultPayment;
+  $('note').value=existing?.note||'';
+  $('entry-title').textContent=existing?'账单详情':parent?'登记退款':'记一笔';
+  $('delete-entry').hidden=!existing;
+  $('refund-entry').hidden=!existing||existing.type!=='expense'||refundedOf(existing.id)>=existing.amount;
+
+  if(parent){
+    $('type-help').textContent=`原消费 ${parent.date}，${yuan(parent.amount)}；剩余可退款 ${yuan(parent.amount-refundedOf(parent.id))}。`;
+  }else if(existing?.type==='refund'){
+    const original=entryById.get(existing.parentId);
+    $('type-help').textContent=original?`原消费 ${original.date}，${yuan(original.amount)}；本笔退款 ${yuan(existing.amount)}，累计已退 ${yuan(refundedOf(original.id))}。`:'';
+  }else if(existing?.type==='expense'&&refundedOf(existing.id)>0){
+    $('type-help').textContent=`已关联退款 ${yuan(refundedOf(existing.id))}。不能更改记录类型，金额不能小于累计退款。`;
+  }else{
+    $('type-help').textContent=EXPENSE_HELP;
+  }
+
+  typeChange();
+  formStart=formSnapshot();
+  $('entry-dialog').showModal();
+  setTimeout(()=>{if($('entry-dialog').open)$('amount').focus();},30);
+}
+function typeChange(){
+  const type=$('entry-type').value;
+  $('category').disabled=type!=='expense';
+  if(type==='expense'&&!$('category').value)$('category').value=state.categories[0];
+  if(type!=='expense'&&type!=='refund'){
+    $('type-help').textContent=type==='transfer'
+      ?'仅用于自己账户间转移资金，不计入收入和消费。'
+      :'记录实际收入；购物退款请从原消费的详情中登记。';
+  }else if(!editId&&!parentId){
+    $('type-help').textContent=EXPENSE_HELP;
+  }
+}
+
+/* ---------- 记账表单事件 ---------- */
+$('entry-form').onsubmit=e=>{
+  e.preventDefault();
+  $('entry-error').textContent='';
+  try{
+    const type=$('entry-type').value;
+    const amount=cents($('amount').value);
+    const date=$('date').value;
+    if(!validDate(date))throw Error('请选择有效日期（1900–2100 年）。');
+    if(date>today())throw Error('请记录实际发生的账单，日期不能晚于今天。');
+    const wasEditing=!!editId;
+    const id=editId||uid();
+    const parent=type==='refund'?entryById.get(parentId):null;
+    if(type==='refund'&&!parent)throw Error('未找到关联的原消费，无法保存退款。');
+    const entry={
+      id,
+      type,
+      amount,
+      date,
+      category:type==='expense'?$('category').value:type==='refund'?(parent?.category||''):type==='income'?'收入':'账户转账',
+      payment:$('payment').value,
+      note:$('note').value.trim(),
+      ...(type==='refund'?{parentId}:{})
+    };
+    const next=cloneState(state);
+    const index=next.entries.findIndex(x=>x.id===id);
+    if(index>=0)next.entries[index]=entry;
+    else next.entries.push(entry);
+    commit(next);
+    $('entry-dialog').close();
+    $('month').value=date.slice(0,7);
+    render();
+    focusAfterDialog(id);
+    toast(wasEditing?'记录已更新':'已保存，记下一笔就很好');
+  }catch(err){
+    const message=err?.message||'保存失败。';
+    $('entry-error').textContent=message;
+    if(/日期/.test(message))$('date').focus();
+    else if(/分类/.test(message))$('category').focus();
+    else if(/金额|退款/.test(message))$('amount').focus();
+  }
+};
+$('delete-entry').onclick=()=>{
+  const related=state.entries.filter(e=>e.parentId===editId).length;
+  if(!confirm(related?`删除这笔消费会同时删除 ${related} 笔关联退款，确定删除吗？`:'确定删除这笔记录吗？此操作不能撤销。'))return;
+  try{
+    const next=cloneState(state);
+    next.entries=next.entries.filter(e=>e.id!==editId&&e.parentId!==editId);
+    commit(next);
+    $('entry-dialog').close();
+    render();
+    focusAfterDialog();
+    toast('记录已删除');
+  }catch(err){
+    $('entry-error').textContent=err.message;
+  }
+};
+$('refund-entry').onclick=()=>{
+  const id=editId;
+  if(!id)return;
+  if(formSnapshot()!==formStart&&!confirm('尚有未保存的修改，放弃修改并登记退款吗？'))return;
+  const opener=dialogOpener;
+  $('entry-dialog').close();
+  openEntry(null,id);
+  if(opener)dialogOpener=opener;
+};
+$('entry-type').onchange=typeChange;
+$('close-entry').onclick=closeEntry;
+$('entry-dialog').addEventListener('cancel',e=>{e.preventDefault();closeEntry();});
+$('add').onclick=()=>openEntry();
+
+/* ---------- 页面事件 ---------- */
+document.addEventListener('click',e=>{
+  const button=e.target.closest('button');
+  if(!button)return;
+  if(button.dataset.page)go(button.dataset.page);
+  if(button.dataset.go)go(button.dataset.go);
+  if(button.dataset.action==='add')openEntry();
+  if(button.dataset.edit)openEntry(button.dataset.edit);
+});
+$('month').onchange=()=>{
+  if(!validMonth(month())){
+    $('month').value=today().slice(0,7);
+    toast('请选择 1900–2100 年间的月份');
+  }
+  adjustmentNotice='';
+  limit=40;
+  render();
+};
+$('search').addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{
+    if(page!=='ledger')return;
+    limit=40;
+    renderLedger();
+  },120);
+});
+for(const id of ['filter-type','filter-cat']){
+  $(id).addEventListener('change',()=>{limit=40;renderLedger();});
+}
+$('clear-filters').onclick=()=>{
+  clearTimeout(searchTimer);
+  $('search').value='';
+  $('filter-type').value='';
+  $('filter-cat').value='';
+  limit=40;
+  renderLedger();
+  $('search').focus();
+};
+$('more').onclick=()=>{limit+=40;renderLedger();};
+
+/* ---------- 导出、恢复与多窗口保护 ---------- */
+function download(content,name,type){
+  const blob=new Blob([content],{type:type+';charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  toast('已发起下载，请检查浏览器下载列表');
+}
+function exportCSV(){
+  const cell=value=>{
+    let s=String(value);
+    if(/^[=+\-@\t\r]/.test(s))s="'"+s;
+    return '"'+s.replace(/"/g,'""')+'"';
+  };
+  const rows=[
+    ['记录ID','日期','类型','分类','金额（元）','支付方式','备注','关联消费ID'],
+    ...sorted(state.entries).map(e=>[e.id,e.date,TYPES[e.type],catOf(e),(e.amount/100).toFixed(2),e.payment,e.note,e.parentId||''])
+  ];
+  download('\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n'),'慢慢记账单-'+today()+'.csv','text/csv');
+}
+async function importBackup(e){
+  const input=e.target,file=input.files[0];
+  if(!file)return;
+  const target=$('import-error');
+  target.textContent='';
+  try{
+    if(file.size>20*1024*1024)throw Error('备份超过 20 MB，暂不支持。');
+    let text;
+    try{text=await file.text();}catch(err){throw Error('无法读取这个文件，请重试。');}
+    let data;
+    try{data=JSON.parse(text.replace(/^\uFEFF/,''));}catch(err){throw Error('文件不是有效的 JSON 备份。');}
+    let next,isLegacy=false;
+    if(data&&data.version===1){
+      next=migrateV1(data);
+      isLegacy=true;
+    }else{
+      next=validateV2(data);
+    }
+    const message=isLegacy
+      ?`已验证这是 v1.1 旧版备份：${next.entries.length} 笔记录。将保留全部记录和分类，但旧版月度预算不沿用，新版钱袋方案需要重新设置。恢复会替换当前 ${state.entries.length} 笔记录及当前钱袋方案。确认继续吗？`
+      :`已验证备份：${next.entries.length} 笔记录。恢复将替换当前 ${state.entries.length} 笔记录及全部钱袋方案。确认已备份当前账本并继续吗？`;
+    if(!confirm(message))return;
+    commit(next,{restore:true});
+    adjustmentNotice='';
+    render();
+    toast(isLegacy?'旧版备份已导入，请设置本月钱袋':'备份已恢复');
+  }catch(err){
+    target.textContent='恢复失败，原账本未改动：'+(err?.message||'未知错误');
+  }finally{
+    input.value='';
+  }
+}
+window.addEventListener('storage',e=>{
+  if(e.key===KEY||e.key===null){
+    blocked=true;
+    warn('账本已在其他窗口变更，已暂停本窗口写入。请关闭此窗口并重新打开，以读取最新记录。');
+    if(page==='settings')renderSettings();
+  }
+});
+
+/* ---------- 启动 ---------- */
+function loadInitialState(){
+  try{
+    raw=localStorage.getItem(KEY);
+    if(raw!==null){
+      state=validateV2(JSON.parse(raw));
+      return;
+    }
+    const legacyRaw=localStorage.getItem(LEGACY_KEY);
+    if(legacyRaw===null)return;
+    try{
+      const migrated=migrateV1(JSON.parse(legacyRaw));
+      const serialized=JSON.stringify(migrated);
+      state=migrated;
+      try{
+        localStorage.setItem(KEY,serialized);
+        raw=serialized;
+      }catch(err){
+        blocked=true;
+        raw=null;
+        warn('已读取旧版账本，但无法写入新版存储，已暂停写入。请检查浏览器存储空间或权限，并先导出备份。');
+      }
+      showMigrationNotice(`已自动带入旧版账本的 ${migrated.entries.length} 笔记录；旧版月度预算不沿用，请到「预算与回顾」设置本月钱袋。`,false);
+    }catch(err){
+      showMigrationNotice(`发现旧版账本，但无法自动转换：${err?.message||'未知错误'}。当前从空账本开始，旧数据仍保留在原存储中。`,true);
+    }
+  }catch(err){
+    blocked=true;
+    warn('无法读取本地账本，已暂停写入，避免覆盖原记录。请到设置导出原始数据，检查浏览器存储权限或恢复有效备份。');
+  }
+}
+
+$('month').value=today().slice(0,7);
+$('date').max=today();
+loadInitialState();
+rebuildIndex();
+render();
+
+</script>
+</body>
+</html>
